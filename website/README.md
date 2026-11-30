@@ -2,7 +2,7 @@
 
 For agents working on UI/UX, navigation, and presenting the experiments, start with [AGENT_CONTEXT.md](AGENT_CONTEXT.md). This README holds the detailed implementation and statistical contracts.
 
-A buildless static site with an experiments gallery and four interactive experiment pages. All website paths are relative, so the contents of this folder can eventually be served at `/lovestats/` on GitHub Pages. No publishing configuration has been added. Website source is included in the repository; pushing source does not deploy the site.
+A buildless static site with an experiments gallery and eight interactive experiment pages. All website paths are relative, so the contents of this folder can eventually be served at `/lovestats/` on GitHub Pages. No publishing configuration has been added. Website source is included in the repository; pushing source does not deploy the site.
 
 ## Repository versus deployment
 
@@ -20,7 +20,30 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory website
 
 Open http://127.0.0.1:4173/. Keep that terminal running. No npm install or build needed. An HTTP server is required for browser data loading; do not open the HTML through `file://`.
 
-## Refresh saved data
+## Current football experience: World Cup replay
+
+The homepage football card opens `tournament.html`. `world-cup-replay.html` remains the research prototype. The active page uses `replay.css`, `replay.js`, and `data/world-cup-replay/replay.json`.
+
+Pick one of the eight quarterfinalists on the opening screen. The bracket stays fixed; a reveal compares the picked team's pre-quarterfinal and November chances. One chart shows 8 July, 19 July, and 17 November 2026, with direct labels, optional comparison, and an expandable table. Actual autumn opponents and scorelines follow. The friendly switch animates November only; both July points stay labelled original model. Methodology and held-out results are expandable.
+
+Refresh from the statistical-experiments project root:
+
+```sh
+python3 website/prepare_replay.py
+node --check website/replay.js
+```
+
+Preparation requires the notebook's NumPy, pandas, SciPy and scikit-learn dependencies. Serving the prepared site needs only the standard Python HTTP server. The exporter executes the supplied notebook calculations while suppressing its original CSV write, reconciles all 24 original values with `title-chances.csv`, and writes full-precision competitive-only November values to `data/world-cup-replay/competitive-only-november.csv`. It records source hashes and actual autumn results. Do not hand-edit these exports.
+
+The fixed bracket is France–Morocco / Spain–Belgium and Norway–England / Argentina–Switzerland. The model estimates strengths from scores, opponents and home advantage; it uses Ridge alpha 4, a 365-day half-life, residual normal noise, and a 50/50 split of draws for advancement. The November competitive-only fit removes Friendly/FIFA Series throughout its training history. Half-weight November favors Argentina (20.7%); competitive-only favors Spain (21.0%) followed by England (20.8%). These are model estimates conditional on the bracket, not official forecasts. No single autumn match is credited as causing an update.
+
+Validation: original CSV reconciliation and probability sums passed; held-out log loss is 0.992 versus 1.045 baseline over 272 matches. Browser tested all eight picks, increasing/decreasing reveals, comparison selection, both friendly settings, fixed July values, autumn results, methods disclosure, and homepage navigation on desktop and a 390px phone viewport. The opening phone screen includes all eight buttons. No console errors observed. Reduced-motion handling is implemented but was not separately emulated.
+
+## Historical tournament-format implementation
+
+The following format/fairness notes describe the superseded experience. Its scripts, tests and data are preserved for research history; `tournament.html` no longer loads them.
+
+### Refresh legacy format data
 
 ```sh
 python3 website/prepare_data.py
@@ -28,7 +51,7 @@ python3 website/prepare_data.py
 
 Uses Python's standard library. Validates all 8,000 saved records and the 256 team/format championship shares, including targets, counts, intervals, TV and maximum match budgets. Generates `data/fairness.json` and the legacy `data/summary.json`, and copies source CSVs/settings into `data/`. It never executes notebooks or modifies original artifacts. Currently expects the selected 1,000-run batch.
 
-## Interaction and scope
+### Historical interaction and scope
 
 - Gallery order: **Is the change real?**, football, Music Lab, next-letter. The first is one experiment with five subsections.
 - Football now asks which format gives championship chances closest to rating-based strength shares. All 32 teams have paired target/simulated bars, initially rating-ordered; users can change saved format and inspect counts, signed differences and individual uncertainty intervals.
@@ -38,7 +61,7 @@ Uses Python's standard library. Validates all 8,000 saved records and the 256 te
 - No budget recommender or universal optimality claim. Any future hard-budget recommender must minimize TV among tested settings fitting `max_possible_matches`.
 - Fonts optionally load from Google Fonts with local fallbacks. The Swiss matching implementation is bundled locally under MIT; no runtime CDN, tracking or backend.
 
-## Check simulation rules
+### Check legacy simulation rules
 
 ```sh
 node website/check.mjs
@@ -47,7 +70,7 @@ node website/check-football.mjs
 
 ## Website development context and handoff
 
-Updated 25 November 2026 for the championship-share fairness objective.
+The detailed football implementation notes below record the earlier championship-share fairness revision, superseded by the World Cup replay described above.
 
 This chat is the **website-building chat for lovestats**. Use this README as the starting point for continuing design and implementation, including from another chat. Read the [project README](../README.md) for the experiment's broader purpose and research history; read the [workspace guide](../../../AGENTS.md) for workspace conventions. Keep website decisions here and statistical experiment decisions in the project notes/notebooks rather than maintaining competing accounts.
 
@@ -63,7 +86,7 @@ The original delivery was a polished first pass for local review. Explicit bound
 
 Use a compact masthead with only the existing lowercase lovestats wordmark and asterisk, aligned to the cards: 34px desktop / 30px mobile. The right side stays empty. One thin divider sits above “The experiments”; there is no duplicate header link or section subtitle. The earlier headline and branching illustration were removed at Aryaman's request.
 
-No header tagline, hero eyebrow/paragraph, card category pills, artwork-bottom captions, or closing slogans. Preserve the small top-left artwork labels, existing illustrations, all four card titles/descriptions and their link text. The signal illustration does not repeat “is it real?”. Homepage-specific layout lives in `home.css`; keep changes isolated from experiment pages.
+No header tagline, hero eyebrow/paragraph, card category pills, artwork-bottom captions, or closing slogans. Preserve the small top-left artwork labels, existing illustrations, all five card titles/descriptions and their link text. The signal illustration does not repeat “is it real?”. Homepage-specific layout lives in `home.css`; keep changes isolated from experiment pages.
 
 ### Design language to preserve
 
@@ -78,7 +101,7 @@ No header tagline, hero eyebrow/paragraph, card category pills, artwork-bottom c
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | Gallery, introduction and all four experiment cards. |
+| `index.html` | Gallery, introduction and all five experiment cards. |
 | `tournament.html` | Experiment narrative, demo shell, saved-results section, takeaways and methodology disclosures. |
 | `style.css` | Shared visual system, desktop/mobile layouts, interaction states and reduced-motion rules. |
 | `app.js` | Fetch website data, render chart/table/details, coordinate demo controls and timed round reveals. |
@@ -142,7 +165,7 @@ The first implementation targets the existing batch. Format labels/order, the sn
 
 Reduced-motion handling is implemented but was not separately exercised through browser media emulation. This is a first-pass check, not an exhaustive cross-browser or assistive-technology audit.
 
-### Current fairness revision validation
+### Historical fairness revision validation
 
 Validated all 256 team/format rows against the saved counts and target formula, all TV values, intervals and theoretical budgets. `check-football.mjs` exercises all five families, league pair counts, World Cup pots, best-of-seven stopping, Swiss no-rematch/full-round constraints, and weighted matching against exhaustive solutions on small graphs. The old knockout checks remain applicable. Browser checks cover all five families, saved format switching, zero-title uncertainty and a Swiss setting outside the saved batch. Fixed an initialization-order error and made Swiss input update immediately. Original research outputs and the other two experiments remain unchanged.
 
@@ -252,3 +275,66 @@ Current question: **“Where do you end up if you always choose the most likely 
 Files: `next-letter.html`, `next-letter.css`, `next-letter.js`, `prepare_next_letter.py`, `data/next-letter/letter_transitions.json`. The JSON is copied byte-for-byte after validation; never hand-edit it or rerun the notebook for a website-only change.
 
 Refresh/check: `python3 website/prepare_next_letter.py` and `node --check website/next-letter.js`. Preparation reconciles all 676 cells, totals, ranking, strongest choices, exported paths and every frame. Browser checked convergence, E explanation, all 26 table rows, self-loop presence, Q's four zero-count rows, click-to-pin/clear, keyboard preview restoring the pin, replay/pause, step forward/back, and phone layout with no document-level overflow. Source notebook and source data are unchanged. Local-only, no push/publication.
+
+### Fifth gallery experiment: What’s half a star worth?
+
+The active `bubble.html` route now presents the restaurant study by Michael Anderson and Jeremy Magruder (2012), *Learning from the Crowd*. The existing route is retained for old links. Gallery title/link: “What’s half a star worth?” / “Pick a restaurant”. The Rome hotel analysis is separate and preserved at `hotel.html` with `hotel.js`, the original notebook, preparation script, and chart assets unchanged.
+
+Flow: two fictional restaurants with identical Italian cuisine, North Beach location and $$ price range; four versus four-and-a-half SVG stars. Selecting either preserves a visible “Your pick” state and reveals 4.24/4.26 out of 5 beneath the stars plus a small shared-scale number line around 4.25. The study introduction leads to “See what happened”, revealing the published pooled estimate and then the intuition before naming regression discontinuity.
+
+Main visual (revised 26 November): the 4.25 panel of Figure 2 directly under the headline “An extra half-star made restaurants about 19 percentage points more likely to sell out.” All 17 vector dots are digitized from PDF page 31, calibrated against axis ticks, and transformed using `100 × (1 − availability)`. The approximate-value label and requested caption accompany the plot. The pooled 19-point estimate remains explicitly separate; there is no +19 bracket or fitted line. The earlier oversized +19 and 100-evening illustration were removed. Desktop and mobile SVG compositions show the same points.
+
+Reproduce with `python3 website/prepare_restaurant_figure.py /path/to/Anderson-and-Magruder.pdf` (PyMuPDF required). Outputs under `data/restaurant/`: SVGs, digitized CSV with original PDF coordinates, and provenance JSON with source hash. These are approximate published grouped values, not raw restaurant data. The two-card opening and score reveal are unchanged.
+
+“See the evidence” links the published article and Berkeley manuscript, with the original Figure 2 at PDF page 31 in a lazy PDF preview plus direct link. Figure 2 shows actual 7 p.m. availability around the cutoffs; lower availability means more sell-outs. The main plot is an explicitly labelled digitization; no raw restaurant dataset is supplied. Reservations were checked for parties of four, 36 hours ahead of Thursday/Friday/Saturday evenings. Preserve the smooth-other-influences assumption.
+
+Sources:
+- https://www.ocf.berkeley.edu/~jmagruder/Anderson%20and%20Magruder.pdf (Figure 2, PDF page 31; pooled result Table 3)
+- https://onlinelibrary.wiley.com/doi/10.1111/j.1468-0297.2012.02512.x
+
+Implementation: `bubble.html`, `bubble.js`, and restaurant additions in shared `bubble.css`; inline SVG stars and number line, digitized Figure 2 SVGs. Restaurant page loads no hotel data. Browser checked both selections, scores initially hidden, persistent choice, reveal flow, 17 published points and their availability transformation, evidence PDF URL, and phone layout with no document-level overflow. PDF rendering depends on browser support; the direct Figure 2 link remains available.
+
+Historical hotel work: `prepare_bubble.py` reproduces the Rome notebook's ±0.20 local fit with triangular weights and HC3 uncertainty, exports SVG/PNG/JSON, and validates 888 hotels, gap −0.120 and interval [−0.529, +0.289]. Those values concern concurrent hotel-page viewers, not restaurant reservations; do not reuse them in the restaurant story. Hotel data remains attributed to Antipov and Pokryshevskaya's CC BY 4.0 Mendeley dataset.
+
+
+### Sixth gallery experiment: Would you take the offer?
+
+Added 26 November 2026 from `experiment6-optimal-stopping/optimal-stopping.ipynb` and its UI direction. `stopping.html`, `stopping.css`, `stopping.js` load the byte-identical exported `data/optimal-stopping/optimal-stopping.json`. Refresh with `python3 website/prepare_stopping.py`; syntax check with `node --check website/stopping.js`.
+
+The opening is a five-buyer game with independent uniform integer offers from $0 to $150. Crypto rejection sampling avoids modulo bias. Future offers are generated only on passing; they are never displayed in advance. Take ends the game; passing buyer 4 automatically sells to buyer 5. A short input lock prevents repeated taps during transitions. Replay resets the game and hides the explanations.
+
+After a sale, the walkthrough opens at buyer 1 and advances with Next buyer: $100 → pass, $95 → pass, $90 → pass, $90 → take. It ends at buyer 4’s sale; Next is disabled and the study shortcut appears there. Restart returns to buyer 1. Buyer 4 explicitly contrasts the previous $93.87 passing value with $75 now. The first step’s “Where does $111.50 come from?” disclosure works backward from buyer 5 and retains buyer 3’s expandable calculation. Before-offer expected payout stays distinct from passing value. All offers and values remain sourced from JSON. Verified all four steps, disclosure, sale boundary, and Restart using keyboard controls; the game and human-study code were unchanged by this walkthrough revision.
+
+The final choice asks about 85 points with one future buyer. Only after Take/Pass does the three-row horizontal plot appear. Purple dots show 79.3, 90.4, 93.5 (starting groups 2, 5, 10); dashed 75 and dark 85 guides share one axis. Mobile labels stack above tracks. Exact estimates and group sizes are in an accessible table. Credit and links use the JSON’s Sin et al. Figure 3B/paper URLs. Group mean fitted cutoffs are not deterministic rules, a visitor’s one choice is not a personal cutoff estimate, and 75 is our expected-value benchmark, not the paper’s subjective series. No unverified intervals.
+
+Checked: all ten recurrence values and integer cutoffs against the exported offer distribution; source copy equality; syntax; complete game through automatic final-buyer sale; early Take, replay, backward/forward controls, the $90 reversal, expandable calculation, both study choices, hidden pre-choice chart, homepage route, desktop and 390px phone layouts. Enter and Space were exercised. No page-level phone overflow or browser console errors observed. These are local changes; no publishing or push was performed.
+
+
+### Seventh gallery experiment: Same odds. Same wait?
+
+`coins.html` opens with the HH/HT/Same prediction and the 1-in-4 adjacent-pair observation. It compares mean first waiting times separately, not a race between patterns. `coins.css` supplies the page and gallery artwork; `coins.js` handles the teaching sequence.
+
+The two progress strips start at H. Deliberately chosen misses reveal T for HH and H for HT. Readers select the first coin, second coin, or Start over; incorrect choices explain the ending that matters. Correct HH clears both slots; correct HT animates the second H left into the starting slot. Histories remain visible and each miss can replay. Both correct selections unlock aligned Start / Have H / Done diagrams, stacked on mobile. Every transition has H/T and probability ½; Done has no outgoing edge. The miss path animates on the matching edge with a text description. Reduced motion makes transitions immediate.
+
+Each diagram has expandable arithmetic separating the initial two-flip wait for H from the additional wait x. Branch costs are shown before simplification, with 1 explicitly labelled as the flip just spent. The final headline gives 6 versus 4, followed immediately by the exact saved survival step chart, integer slider, pointer selection, and an Inspect flip 3 button. The last point retains its positive tail; no fabricated zero endpoint is added.
+
+Data refresh: `python3 website/prepare_coins.py`. This extracts the saved JSON cell output from `experiment7-coin-patterns/coin-patterns.ipynb` without running it, validates against exhaustive histories through flip 10, and writes `data/coin-patterns/exact.json`. The notebook is unchanged. Syntax: `node --check website/coins.js`.
+
+At flip 3, all eight equally likely histories appear. HH/HT toggles highlight all matching adjacent pairs, including both pairs in HHH, and count each history once. HH finishes in 3/8 histories (62.5% still waiting); HT finishes in 4/8 (50% still waiting). At flip 2 both are 75%. Chart numbers come only from the exported arrays, not Monte Carlo simulation.
+
+Browser checked prediction gating, wrong-answer feedback, clearing/reuse and replay, both diagram traces, expanded math, keyboard Enter/Space and range-arrow/End controls, flip 2/3/30 values, all eight histories and target toggle, homepage navigation, desktop and 390px phone layouts. No page overflow or console errors observed. Reduced-motion behavior is implemented but was not separately emulated. Local only; no deployment or push.
+
+
+### Eighth gallery entry, experiment 9: Two eggs
+
+`eggs.html` is based on `experiment9-two-eggs/two-eggs.ipynb`. Page files: `eggs.css`, `eggs.js`; pure model: `egg-model.js`; checks: `node website/check-eggs.mjs`. The notebook remains unchanged. Experiment numbering is independent of gallery position; the one-lie notebook is not implemented by this task.
+
+Open directly on a 100-floor game. A uniform hidden highest safe floor is chosen from 0–100 with crypto rejection sampling. Numeric picker and range slider stay synchronized; valid tests are strictly above the known-safe floor and no higher than the possible upper answer. Every drop marks its floor, updates eggs/range/history, and immediately stops on a singleton, including when the last egg breaks. An unresolved no-eggs state explains the remaining interval and reveals the hidden answer. New hidden floor restarts the game. The optimal first move remains hidden until Show me the guaranteed strategy.
+
+Reveal: floor 14 survived; choose 27 or 28 and suppose it breaks. The tower highlights the extra floor 27 in the latter case. Both spend two of the 14 drops: 27 leaves 12 checks/12 drops, 28 leaves 13 checks/12 drops. The shrinking section chips then appear.
+
+One highest-safe-floor slider drives equal-10 and shrinking replays. Presets: 26 → 10 versus 14 drops; 98 → 19 versus 14 drops. The latter correction supersedes the original request’s 12. The shrinking trace breaks on its 11th drop at 99, then survives at 96, 97, 98. Standard checkpoints are generated, not hardcoded: 14, 27, 39, 50, 60, 69, 77, 84, 90, 95, 99, 100. All totals are lengths of the same trace displayed. Restart drops / Next drop / Show all drops allow inspection; checkpoint drops and one-egg search are explicitly labelled. Worst-case values 19 and 14 are computed over all 101 answers and remain visible.
+
+The final visual stacks the largest sections for budgets 13/14: totals 91/105 against the roof at 100. A short animation transitions the stack; reduced motion is instant. The expandable height calculator implements the notebook’s minimal triangular-capacity budget and generated checkpoints for heights 0–10,000. Default 37 requires 9 drops; 100 requires 14. This calculator does not alter the opening game’s fixed 100-floor premise.
+
+Validation: all 101 answers for both 100-floor strategies; all 38 answers for both 37-floor strategies; exact notebook parity for all 278 full histories using its checkpoints/replay functions; presets, endpoints, invalid input, and singleton with zero eggs. Browser checked a full solved round, new game, exhausted eggs, hidden solution, both jump choices, corrected preset histories, step/restart controls, proof switch, 37/100 height calculations, keyboard entry, homepage navigation, and desktop/390px layouts. No mobile page overflow or browser console errors observed. Reduced-motion code is present but was not separately emulated. Local only; not pushed or deployed.

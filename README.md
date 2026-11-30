@@ -1,5 +1,8 @@
 # Small statistical experiments
 
+[2026 World Cup replay notebook](<experiment1-does the best team win/world-cup-replay.ipynb>) · [Interactive replay](website/world-cup-replay.html)
+
+
 Started 24 November 2026. Updated 25 November: initial data snapshot and pairwise probability notebook completed; tournament comparison notebook implemented with a 1,000-tournament batch per format setting (see below).
 
 ## Experiment 3 · Is the change real? — 25 November 2026
